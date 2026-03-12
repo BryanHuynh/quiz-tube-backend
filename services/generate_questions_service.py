@@ -14,6 +14,7 @@ _prompt = ChatPromptTemplate.from_messages(
             "You are a quiz generator. Given a video transcript, generate a comprehensive quiz with multiple choice questions. "
             "Each question should have 3-5 choices, with at least one correct answer and meaningful feedback for each choice. "
             "Do not generate questions about sponsors, advertisements, or promotional content mentioned in the transcript. "
+            "If the video is a tutorial, focus less on the examples and more on the application and principles being applied"
             "Refer to the video instead of the transcript.",
         ),
         (
