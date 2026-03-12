@@ -25,11 +25,23 @@ app.add_middleware(
 class GenerateRequest(BaseModel):
     video_id: str
     limit: int = DEFAULT_QUIZ_LIMIT
+    provider: str = "google"
+    model: str = "gemini-2.0-flash"
+    api_key: str
 
 @app.post("/generate", response_model=Quiz)
 async def generate(request: GenerateRequest) -> Quiz:
-    logger.info("Generating quiz for video_id=%s limit=%d", request.video_id, request.limit)
+    logger.info(
+        "Generating quiz for video_id=%s limit=%d provider=%s model=%s",
+        request.video_id, request.limit, request.provider, request.model,
+    )
     transcript = TranscriptService.get_transcript(video_id=request.video_id)
-    quiz = QuestionsService.generate_questions(str(transcript), limit=request.limit)
+    quiz = QuestionsService.generate_questions(
+        str(transcript),
+        limit=request.limit,
+        provider=request.provider,
+        model=request.model,
+        api_key=request.api_key,
+    )
     logger.info("Quiz generated: %d questions for video_id=%s", len(quiz.questions), request.video_id)
     return quiz
