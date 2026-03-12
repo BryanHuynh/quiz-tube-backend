@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import services.youtube_transcript_service as TranscriptService
 import services.generate_questions_service as QuestionsService
+import services.quiz_service as QuizService
 from models.questions import Quiz
 from config import DEFAULT_QUIZ_LIMIT
 
@@ -32,9 +33,15 @@ class GenerateRequest(BaseModel):
 @app.post("/generate", response_model=Quiz)
 async def generate(request: GenerateRequest) -> Quiz:
     logger.info(
-        "Generating quiz for video_id=%s limit=%d provider=%s model=%s",
+        "Generate request: video_id=%s limit=%d provider=%s model=%s",
         request.video_id, request.limit, request.provider, request.model,
     )
+
+    cached = QuizService.get_cached_quiz(request.video_id, request.limit)
+    if cached:
+        logger.info("Returning cached quiz for video_id=%s", request.video_id)
+        return cached
+
     transcript = TranscriptService.get_transcript(video_id=request.video_id)
     quiz = QuestionsService.generate_questions(
         str(transcript),
@@ -44,4 +51,7 @@ async def generate(request: GenerateRequest) -> Quiz:
         api_key=request.api_key,
     )
     logger.info("Quiz generated: %d questions for video_id=%s", len(quiz.questions), request.video_id)
+
+    QuizService.persist_quiz(request.video_id, quiz)
+
     return quiz
